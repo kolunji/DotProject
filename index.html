@@ -82,6 +82,57 @@
             display: none;
         }
 
+        .preset-section {
+            margin-bottom: 20px;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 15px;
+        }
+
+        .preset-label {
+            font-weight: 600;
+            color: #667eea;
+            font-size: 16px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .preset-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+        }
+
+        .preset-btn {
+            padding: 15px 10px;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            background: white;
+            color: #667eea;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .preset-btn:hover {
+            background: #eff1ff;
+            transform: translateY(-2px);
+        }
+
+        .preset-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+        }
+
+        .preset-desc {
+            font-size: 11px;
+            margin-top: 5px;
+            opacity: 0.8;
+        }
+
         .controls {
             display: flex;
             gap: 20px;
@@ -200,6 +251,68 @@
             color: #666;
         }
 
+        .size-hint {
+            text-align: center;
+            font-size: 12px;
+            color: #999;
+            margin-top: 10px;
+        }
+
+        .size-presets {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .size-preset-btn {
+            padding: 8px 16px;
+            border: 2px solid #667eea;
+            border-radius: 6px;
+            background: white;
+            color: #667eea;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .size-preset-btn:hover {
+            background: #eff1ff;
+        }
+
+        .aspect-lock {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: #667eea;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .aspect-lock input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .warning-message {
+            background: #fff4e6;
+            border: 2px solid #ffa500;
+            border-radius: 8px;
+            padding: 12px;
+            margin: 15px 0;
+            color: #ff8c00;
+            font-size: 14px;
+            display: none;
+        }
+
+        .warning-message.show {
+            display: block;
+        }
+
         @media (max-width: 768px) {
             h1 {
                 font-size: 1.8em;
@@ -207,6 +320,10 @@
 
             .container {
                 padding: 20px;
+            }
+
+            .preset-options {
+                grid-template-columns: 1fr;
             }
 
             .controls {
@@ -256,19 +373,57 @@
         </div>
 
         <div class="error-message" id="errorMessage"></div>
+        <div class="warning-message" id="warningMessage"></div>
+
+        <div class="preset-section">
+            <div class="preset-label">🎮 変換スタイルを選択</div>
+            <div class="preset-options">
+                <button class="preset-btn" data-preset="retro">
+                    レトロゲーム風
+                    <div class="preset-desc">24色・くっきり</div>
+                </button>
+                <button class="preset-btn" data-preset="classic">
+                    クラシックドット絵
+                    <div class="preset-desc">48色・標準</div>
+                </button>
+                <button class="preset-btn active" data-preset="modern">
+                    モダンドット絵
+                    <div class="preset-desc">96色・滑らか</div>
+                </button>
+                <button class="preset-btn" data-preset="mono">
+                    8bitモノクロ
+                    <div class="preset-desc">4階調・レトロ</div>
+                </button>
+                <button class="preset-btn" data-preset="simple">
+                    シンプル
+                    <div class="preset-desc">制限なし</div>
+                </button>
+            </div>
+        </div>
 
         <div class="controls">
+            <div class="size-presets">
+                <button class="size-preset-btn" data-size="40">40×40</button>
+                <button class="size-preset-btn" data-size="64">64×64</button>
+                <button class="size-preset-btn" data-size="128">128×128</button>
+                <button class="size-preset-btn" data-size="256">256×256</button>
+            </div>
             <div class="control-group">
                 <label for="widthInput">横幅 (px)</label>
-                <input type="number" id="widthInput" value="32" min="1" max="500">
+                <input type="number" id="widthInput" value="128" min="1" max="500">
             </div>
             <div class="control-group">
                 <label for="heightInput">高さ (px)</label>
-                <input type="number" id="heightInput" value="32" min="1" max="500">
+                <input type="number" id="heightInput" value="128" min="1" max="500">
             </div>
+            <label class="aspect-lock">
+                <input type="checkbox" id="lockAspect" checked>
+                <span>縦横比を維持</span>
+            </label>
             <button class="btn btn-primary" id="convertBtn" disabled>ドット絵に変換</button>
             <button class="btn btn-download" id="downloadBtn">PNG形式でダウンロード</button>
         </div>
+        <div class="size-hint">💡 推奨サイズ: 64-256px (40pxでも可能ですが細部は限定的)</div>
 
         <div class="preview-section" id="previewSection">
             <div class="preview-box">
@@ -286,11 +441,16 @@
 
     <script>
         let uploadedImage = null;
+        let selectedPreset = 'modern';
+        let processedImageData = null;
+        let aspectRatio = 1;
+        let debugMode = true; // デバッグモード
 
         const uploadArea = document.getElementById('uploadArea');
         const fileInput = document.getElementById('fileInput');
         const widthInput = document.getElementById('widthInput');
         const heightInput = document.getElementById('heightInput');
+        const lockAspect = document.getElementById('lockAspect');
         const convertBtn = document.getElementById('convertBtn');
         const downloadBtn = document.getElementById('downloadBtn');
         const previewSection = document.getElementById('previewSection');
@@ -299,6 +459,102 @@
         const originalInfo = document.getElementById('originalInfo');
         const pixelInfo = document.getElementById('pixelInfo');
         const errorMessage = document.getElementById('errorMessage');
+        const warningMessage = document.getElementById('warningMessage');
+        const presetButtons = document.querySelectorAll('.preset-btn');
+        const sizePresetButtons = document.querySelectorAll('.size-preset-btn');
+
+        // プリセット定義
+        const PRESETS = {
+            retro: {
+                name: 'レトロゲーム風',
+                colors: 24,
+                dithering: true,
+                ditheringStrength: 0.2,
+                contrast: 1.0,
+                saturation: 1.0,
+                useMedianCut: true,
+                edgePreservation: true
+            },
+            classic: {
+                name: 'クラシックドット絵',
+                colors: 48,
+                dithering: true,
+                ditheringStrength: 0.35,
+                contrast: 1.0,
+                saturation: 1.0,
+                useMedianCut: true,
+                edgePreservation: true
+            },
+            modern: {
+                name: 'モダンドット絵',
+                colors: 96,
+                dithering: true,
+                ditheringStrength: 0.25,
+                contrast: 1.0,
+                saturation: 1.0,
+                useMedianCut: true,
+                edgePreservation: true
+            },
+            mono: {
+                name: '8bitモノクロ',
+                colors: 4,
+                dithering: true,
+                ditheringStrength: 0.6,
+                contrast: 1.1,
+                grayscale: true,
+                useMedianCut: false
+            },
+            simple: {
+                name: 'シンプル',
+                colors: null,
+                dithering: false,
+                contrast: 1.0,
+                saturation: 1.0,
+                useMedianCut: false
+            }
+        };
+
+        // プリセット選択
+        presetButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                presetButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedPreset = btn.dataset.preset;
+            });
+        });
+
+        // サイズプリセットボタン
+        sizePresetButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const size = parseInt(btn.dataset.size);
+                if (lockAspect.checked && uploadedImage) {
+                    widthInput.value = size;
+                    heightInput.value = Math.round(size / aspectRatio);
+                } else {
+                    widthInput.value = size;
+                    heightInput.value = size;
+                }
+                hideWarning();
+                checkSizeWarning();
+            });
+        });
+
+        // アスペクト比維持機能
+        widthInput.addEventListener('input', () => {
+            if (lockAspect.checked && uploadedImage) {
+                heightInput.value = Math.round(widthInput.value / aspectRatio);
+            }
+            hideWarning();
+            checkSizeWarning();
+        });
+
+        heightInput.addEventListener('input', () => {
+            if (lockAspect.checked && uploadedImage) {
+                widthInput.value = Math.round(heightInput.value * aspectRatio);
+            }
+            hideWarning();
+            checkSizeWarning();
+        });
 
         uploadArea.addEventListener('click', () => fileInput.click());
 
@@ -340,9 +596,17 @@
                 const img = new Image();
                 img.onload = () => {
                     uploadedImage = img;
+                    aspectRatio = img.width / img.height;
+
+                    // アスペクト比に基づいてサイズを調整
+                    if (lockAspect.checked) {
+                        heightInput.value = Math.round(widthInput.value / aspectRatio);
+                    }
+
                     convertBtn.disabled = false;
                     displayOriginalImage();
                     uploadArea.querySelector('.upload-text').textContent = file.name;
+                    checkSizeWarning();
                 };
                 img.onerror = () => {
                     showError('画像の読み込みに失敗しました。');
@@ -388,6 +652,15 @@
                 return;
             }
 
+            const preset = PRESETS[selectedPreset];
+
+            if (debugMode) {
+                console.log('=== 変換開始 ===');
+                console.log('プリセット:', selectedPreset, preset);
+                console.log('ターゲットサイズ:', targetWidth, 'x', targetHeight);
+            }
+
+            // 一時キャンバスで画像をリサイズ
             const tempCanvas = document.createElement('canvas');
             const tempCtx = tempCanvas.getContext('2d');
             tempCanvas.width = targetWidth;
@@ -396,6 +669,76 @@
             tempCtx.imageSmoothingEnabled = false;
             tempCtx.drawImage(uploadedImage, 0, 0, targetWidth, targetHeight);
 
+            // 画像データを取得
+            let imageData = tempCtx.getImageData(0, 0, targetWidth, targetHeight);
+
+            if (debugMode) {
+                console.log('リサイズ後の画像データ取得完了');
+                // 最初の数ピクセルの色をサンプリング
+                console.log('サンプルピクセル(0,0):', [imageData.data[0], imageData.data[1], imageData.data[2]]);
+            }
+
+            // プリセットに応じた処理を適用
+            if (preset.grayscale) {
+                if (debugMode) console.log('グレースケール変換適用');
+                imageData = applyGrayscale(imageData);
+            }
+
+            if (preset.contrast !== 1.0) {
+                if (debugMode) console.log('コントラスト調整:', preset.contrast);
+                imageData = applyContrast(imageData, preset.contrast);
+            }
+
+            if (preset.saturation && preset.saturation !== 1.0) {
+                if (debugMode) console.log('彩度調整:', preset.saturation);
+                imageData = applySaturation(imageData, preset.saturation);
+            }
+
+            if (preset.colors) {
+                if (preset.useMedianCut) {
+                    if (debugMode) console.log('Median Cutパレット生成開始 - 目標色数:', preset.colors);
+
+                    // エッジ検出による重要度マップを生成
+                    let importanceMap = null;
+                    if (preset.edgePreservation) {
+                        if (debugMode) console.log('エッジ検出による重要度マップ生成');
+                        importanceMap = detectEdges(imageData);
+                    }
+
+                    // Median Cutアルゴリズムでパレット生成（重要度マップを使用）
+                    const palette = generatePalette(imageData, preset.colors, importanceMap);
+                    if (debugMode) {
+                        console.log('生成されたパレット:', palette);
+                        console.log('パレットサイズ:', palette.length);
+                    }
+                    if (preset.dithering) {
+                        if (debugMode) console.log('ディザリング適用 - 強度:', preset.ditheringStrength);
+                        imageData = applyDitheringWithPalette(imageData, palette, preset.ditheringStrength);
+                    } else {
+                        if (debugMode) console.log('ディザリングなしでパレット削減');
+                        imageData = reduceToPalette(imageData, palette);
+                    }
+                } else {
+                    // 従来の方法（RGB独立）
+                    if (debugMode) console.log('RGB独立量子化 - 色数:', preset.colors);
+                    if (preset.dithering) {
+                        imageData = applyDithering(imageData, preset.colors, preset.ditheringStrength);
+                    } else {
+                        imageData = reducePalette(imageData, preset.colors);
+                    }
+                }
+            }
+
+            if (debugMode) {
+                console.log('処理完了後のサンプルピクセル(0,0):', [imageData.data[0], imageData.data[1], imageData.data[2]]);
+                console.log('=== 変換完了 ===');
+            }
+
+            // 処理済み画像を保存
+            tempCtx.putImageData(imageData, 0, 0);
+            processedImageData = imageData;
+
+            // 表示用にスケールアップ
             const displayScale = Math.min(400 / targetWidth, 400 / targetHeight, 10);
             const displayWidth = Math.floor(targetWidth * displayScale);
             const displayHeight = Math.floor(targetHeight * displayScale);
@@ -408,7 +751,7 @@
             pixelCtx.drawImage(tempCanvas, 0, 0, displayWidth, displayHeight);
 
             // グリッド線を描画
-            pixelCtx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+            pixelCtx.strokeStyle = 'rgba(0, 0, 0, 0.15)';
             pixelCtx.lineWidth = 1;
 
             // 縦線
@@ -429,28 +772,386 @@
                 pixelCtx.stroke();
             }
 
-            pixelInfo.textContent = `サイズ: ${targetWidth} × ${targetHeight}px`;
+            pixelInfo.textContent = `サイズ: ${targetWidth} × ${targetHeight}px / スタイル: ${preset.name}`;
             downloadBtn.style.display = 'inline-block';
 
+            // ダウンロード処理を設定
             downloadBtn.onclick = () => {
                 const downloadCanvas = document.createElement('canvas');
                 downloadCanvas.width = targetWidth;
                 downloadCanvas.height = targetHeight;
                 const downloadCtx = downloadCanvas.getContext('2d');
-                downloadCtx.imageSmoothingEnabled = false;
-                downloadCtx.drawImage(tempCanvas, 0, 0);
+                downloadCtx.putImageData(processedImageData, 0, 0);
 
                 downloadCanvas.toBlob((blob) => {
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement('a');
                     a.href = url;
-                    a.download = `pixel-art-${targetWidth}x${targetHeight}.png`;
+                    a.download = `pixel-art-${selectedPreset}-${targetWidth}x${targetHeight}.png`;
                     document.body.appendChild(a);
                     a.click();
                     document.body.removeChild(a);
                     URL.revokeObjectURL(url);
                 }, 'image/png');
             };
+        }
+
+        // グレースケール変換
+        function applyGrayscale(imageData) {
+            const data = imageData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                const gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+                data[i] = data[i + 1] = data[i + 2] = gray;
+            }
+            return imageData;
+        }
+
+        // コントラスト調整
+        function applyContrast(imageData, contrast) {
+            const data = imageData.data;
+            const factor = (259 * (contrast * 255 + 255)) / (255 * (259 - contrast * 255));
+
+            for (let i = 0; i < data.length; i += 4) {
+                data[i] = clamp(factor * (data[i] - 128) + 128);
+                data[i + 1] = clamp(factor * (data[i + 1] - 128) + 128);
+                data[i + 2] = clamp(factor * (data[i + 2] - 128) + 128);
+            }
+            return imageData;
+        }
+
+        // 彩度調整
+        function applySaturation(imageData, saturation) {
+            const data = imageData.data;
+
+            for (let i = 0; i < data.length; i += 4) {
+                const gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+                data[i] = clamp(gray + saturation * (data[i] - gray));
+                data[i + 1] = clamp(gray + saturation * (data[i + 1] - gray));
+                data[i + 2] = clamp(gray + saturation * (data[i + 2] - gray));
+            }
+            return imageData;
+        }
+
+        // Floyd-Steinbergディザリング
+        function applyDithering(imageData, colorCount, strength = 1.0) {
+            const data = imageData.data;
+            const width = imageData.width;
+            const height = imageData.height;
+
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    const idx = (y * width + x) * 4;
+
+                    const oldR = data[idx];
+                    const oldG = data[idx + 1];
+                    const oldB = data[idx + 2];
+
+                    // 色を量子化
+                    const newR = Math.round(oldR / 255 * (colorCount - 1)) / (colorCount - 1) * 255;
+                    const newG = Math.round(oldG / 255 * (colorCount - 1)) / (colorCount - 1) * 255;
+                    const newB = Math.round(oldB / 255 * (colorCount - 1)) / (colorCount - 1) * 255;
+
+                    data[idx] = newR;
+                    data[idx + 1] = newG;
+                    data[idx + 2] = newB;
+
+                    // 誤差を計算
+                    const errR = (oldR - newR) * strength;
+                    const errG = (oldG - newG) * strength;
+                    const errB = (oldB - newB) * strength;
+
+                    // 誤差を周囲のピクセルに拡散
+                    distributeError(data, width, height, x + 1, y, errR, errG, errB, 7/16);
+                    distributeError(data, width, height, x - 1, y + 1, errR, errG, errB, 3/16);
+                    distributeError(data, width, height, x, y + 1, errR, errG, errB, 5/16);
+                    distributeError(data, width, height, x + 1, y + 1, errR, errG, errB, 1/16);
+                }
+            }
+            return imageData;
+        }
+
+        // 誤差拡散ヘルパー
+        function distributeError(data, width, height, x, y, errR, errG, errB, factor) {
+            if (x < 0 || x >= width || y < 0 || y >= height) return;
+
+            const idx = (y * width + x) * 4;
+            data[idx] = clamp(data[idx] + errR * factor);
+            data[idx + 1] = clamp(data[idx + 1] + errG * factor);
+            data[idx + 2] = clamp(data[idx + 2] + errB * factor);
+        }
+
+        // パレット削減（ディザリングなし）
+        function reducePalette(imageData, colorCount) {
+            const data = imageData.data;
+
+            for (let i = 0; i < data.length; i += 4) {
+                data[i] = Math.round(data[i] / 255 * (colorCount - 1)) / (colorCount - 1) * 255;
+                data[i + 1] = Math.round(data[i + 1] / 255 * (colorCount - 1)) / (colorCount - 1) * 255;
+                data[i + 2] = Math.round(data[i + 2] / 255 * (colorCount - 1)) / (colorCount - 1) * 255;
+            }
+            return imageData;
+        }
+
+        // 値を0-255に制限
+        function clamp(value) {
+            return Math.max(0, Math.min(255, value));
+        }
+
+        // Sobelフィルターによるエッジ検出
+        function detectEdges(imageData) {
+            const width = imageData.width;
+            const height = imageData.height;
+            const data = imageData.data;
+            const importanceMap = new Float32Array(width * height);
+
+            // Sobelカーネル
+            const sobelX = [[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]];
+            const sobelY = [[-1, -2, -1], [0, 0, 0], [1, 2, 1]];
+
+            for (let y = 1; y < height - 1; y++) {
+                for (let x = 1; x < width - 1; x++) {
+                    let gx = 0, gy = 0;
+
+                    // 周囲3x3のピクセルでSobelフィルターを適用
+                    for (let dy = -1; dy <= 1; dy++) {
+                        for (let dx = -1; dx <= 1; dx++) {
+                            const idx = ((y + dy) * width + (x + dx)) * 4;
+                            // グレースケール化（輝度）
+                            const gray = data[idx] * 0.299 + data[idx + 1] * 0.587 + data[idx + 2] * 0.114;
+
+                            gx += gray * sobelX[dy + 1][dx + 1];
+                            gy += gray * sobelY[dy + 1][dx + 1];
+                        }
+                    }
+
+                    // エッジの強度を計算
+                    const magnitude = Math.sqrt(gx * gx + gy * gy);
+                    importanceMap[y * width + x] = magnitude;
+                }
+            }
+
+            // 正規化（0-1の範囲に）
+            let maxMagnitude = 0;
+            for (let i = 0; i < importanceMap.length; i++) {
+                if (importanceMap[i] > maxMagnitude) {
+                    maxMagnitude = importanceMap[i];
+                }
+            }
+
+            if (maxMagnitude > 0) {
+                for (let i = 0; i < importanceMap.length; i++) {
+                    importanceMap[i] = importanceMap[i] / maxMagnitude;
+                }
+            }
+
+            if (debugMode) {
+                const avgImportance = importanceMap.reduce((a, b) => a + b, 0) / importanceMap.length;
+                console.log('平均エッジ強度:', avgImportance.toFixed(3));
+            }
+
+            return importanceMap;
+        }
+
+        // Median Cutアルゴリズムでパレット生成
+        function generatePalette(imageData, colorCount, importanceMap = null) {
+            const pixels = [];
+            const data = imageData.data;
+            const totalPixels = data.length / 4;
+            const width = imageData.width;
+
+            // ピクセルデータを収集（サンプリングで高速化）
+            // 小さい画像の場合は全ピクセルを使用、大きい画像の場合はサンプリング
+            let sampleRate;
+            if (totalPixels < 10000) {
+                // 10000ピクセル未満は全ピクセル使用
+                sampleRate = 1;
+                if (debugMode) console.log('小さい画像: 全ピクセル使用');
+            } else {
+                sampleRate = Math.max(1, Math.floor(data.length / (4 * 50000)));
+                if (debugMode) console.log('サンプリングレート:', sampleRate);
+            }
+
+            if (importanceMap) {
+                // 重要度マップを使用した重み付きサンプリング
+                if (debugMode) console.log('重み付きサンプリング使用');
+
+                for (let i = 0; i < data.length; i += 4 * sampleRate) {
+                    const pixelIndex = i / 4;
+                    const importance = importanceMap[pixelIndex] || 0;
+
+                    // 重要度に基づいて複数回サンプリング
+                    // 重要度が高いピクセルはパレットに影響しやすくする
+                    const weight = 1 + Math.floor(importance * 3); // 1-4回サンプリング
+
+                    for (let w = 0; w < weight; w++) {
+                        pixels.push([data[i], data[i + 1], data[i + 2]]);
+                    }
+                }
+            } else {
+                // 通常のサンプリング
+                for (let i = 0; i < data.length; i += 4 * sampleRate) {
+                    pixels.push([data[i], data[i + 1], data[i + 2]]);
+                }
+            }
+
+            if (debugMode) console.log('収集したピクセル数:', pixels.length);
+
+            // Median Cutで色空間を分割
+            const boxes = [pixels];
+            while (boxes.length < colorCount) {
+                // 最大の範囲を持つボックスを見つける
+                boxes.sort((a, b) => getColorRange(b) - getColorRange(a));
+                const boxToSplit = boxes.shift();
+
+                if (!boxToSplit || boxToSplit.length < 2) {
+                    boxes.unshift(boxToSplit);
+                    break;
+                }
+
+                const splitBoxes = splitBox(boxToSplit);
+                boxes.push(splitBoxes[0], splitBoxes[1]);
+            }
+
+            // 各ボックスから代表色を計算
+            return boxes.map(box => getAverageColor(box));
+        }
+
+        function getColorRange(pixels) {
+            if (!pixels || pixels.length === 0) return 0;
+
+            let minR = 255, maxR = 0, minG = 255, maxG = 0, minB = 255, maxB = 0;
+
+            for (const pixel of pixels) {
+                minR = Math.min(minR, pixel[0]);
+                maxR = Math.max(maxR, pixel[0]);
+                minG = Math.min(minG, pixel[1]);
+                maxG = Math.max(maxG, pixel[1]);
+                minB = Math.min(minB, pixel[2]);
+                maxB = Math.max(maxB, pixel[2]);
+            }
+
+            return (maxR - minR) + (maxG - minG) + (maxB - minB);
+        }
+
+        function splitBox(pixels) {
+            // 最大の範囲を持つチャンネルを見つける
+            let minR = 255, maxR = 0, minG = 255, maxG = 0, minB = 255, maxB = 0;
+
+            for (const pixel of pixels) {
+                minR = Math.min(minR, pixel[0]);
+                maxR = Math.max(maxR, pixel[0]);
+                minG = Math.min(minG, pixel[1]);
+                maxG = Math.max(maxG, pixel[1]);
+                minB = Math.min(minB, pixel[2]);
+                maxB = Math.max(maxB, pixel[2]);
+            }
+
+            const rangeR = maxR - minR;
+            const rangeG = maxG - minG;
+            const rangeB = maxB - minB;
+
+            // 範囲が最大のチャンネルでソート
+            let channelIndex = 0;
+            if (rangeG >= rangeR && rangeG >= rangeB) channelIndex = 1;
+            else if (rangeB >= rangeR && rangeB >= rangeG) channelIndex = 2;
+
+            pixels.sort((a, b) => a[channelIndex] - b[channelIndex]);
+
+            // 中央値で分割
+            const median = Math.floor(pixels.length / 2);
+            return [pixels.slice(0, median), pixels.slice(median)];
+        }
+
+        function getAverageColor(pixels) {
+            if (!pixels || pixels.length === 0) return [0, 0, 0];
+
+            let sumR = 0, sumG = 0, sumB = 0;
+            for (const pixel of pixels) {
+                sumR += pixel[0];
+                sumG += pixel[1];
+                sumB += pixel[2];
+            }
+
+            return [
+                Math.round(sumR / pixels.length),
+                Math.round(sumG / pixels.length),
+                Math.round(sumB / pixels.length)
+            ];
+        }
+
+        // パレットを使って画像を削減
+        function reduceToPalette(imageData, palette) {
+            const data = imageData.data;
+
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i];
+                const g = data[i + 1];
+                const b = data[i + 2];
+
+                // 最も近い色を見つける
+                const closestColor = findClosestColor(r, g, b, palette);
+                data[i] = closestColor[0];
+                data[i + 1] = closestColor[1];
+                data[i + 2] = closestColor[2];
+            }
+
+            return imageData;
+        }
+
+        // パレットを使ったディザリング
+        function applyDitheringWithPalette(imageData, palette, strength = 1.0) {
+            const data = imageData.data;
+            const width = imageData.width;
+            const height = imageData.height;
+
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    const idx = (y * width + x) * 4;
+
+                    const oldR = data[idx];
+                    const oldG = data[idx + 1];
+                    const oldB = data[idx + 2];
+
+                    // 最も近いパレット色を見つける
+                    const newColor = findClosestColor(oldR, oldG, oldB, palette);
+                    data[idx] = newColor[0];
+                    data[idx + 1] = newColor[1];
+                    data[idx + 2] = newColor[2];
+
+                    // 誤差を計算
+                    const errR = (oldR - newColor[0]) * strength;
+                    const errG = (oldG - newColor[1]) * strength;
+                    const errB = (oldB - newColor[2]) * strength;
+
+                    // 誤差を周囲のピクセルに拡散
+                    distributeError(data, width, height, x + 1, y, errR, errG, errB, 7/16);
+                    distributeError(data, width, height, x - 1, y + 1, errR, errG, errB, 3/16);
+                    distributeError(data, width, height, x, y + 1, errR, errG, errB, 5/16);
+                    distributeError(data, width, height, x + 1, y + 1, errR, errG, errB, 1/16);
+                }
+            }
+            return imageData;
+        }
+
+        // 最も近い色を見つける（ユークリッド距離）
+        function findClosestColor(r, g, b, palette) {
+            let minDistance = Infinity;
+            let closestColor = palette[0];
+
+            for (const color of palette) {
+                const distance = Math.sqrt(
+                    Math.pow(r - color[0], 2) +
+                    Math.pow(g - color[1], 2) +
+                    Math.pow(b - color[2], 2)
+                );
+
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    closestColor = color;
+                }
+            }
+
+            return closestColor;
         }
 
         function showError(message) {
@@ -460,6 +1161,30 @@
 
         function hideError() {
             errorMessage.classList.remove('show');
+        }
+
+        function showWarning(message) {
+            warningMessage.textContent = message;
+            warningMessage.classList.add('show');
+        }
+
+        function hideWarning() {
+            warningMessage.classList.remove('show');
+        }
+
+        function checkSizeWarning() {
+            const width = parseInt(widthInput.value);
+            const height = parseInt(heightInput.value);
+
+            if (width < 32 || height < 32) {
+                showWarning('⚠️ 32px未満は推奨されません。細部がほぼ失われます。');
+            } else if (width < 64 || height < 64) {
+                showWarning('💡 64px未満は細部が限定的です。できれば64px以上を推奨。');
+            } else if (width > 256 || height > 256) {
+                showWarning('ℹ️ 256pxを超えるサイズは処理に時間がかかる場合があります。');
+            } else {
+                hideWarning();
+            }
         }
 
         widthInput.addEventListener('keypress', (e) => {
